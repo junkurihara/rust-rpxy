@@ -15,7 +15,7 @@ post-quantum = ["rustls/prefer-post-quantum"]
 
 [dependencies]
 url = { version = "2.5.9" }
-ahash = "0.8.14"
+ahash = "0.8.15"
 thiserror = "2.0.21"
 tracing = "0.1.44"
 async-trait = "0.1.92"
@@ -24,7 +24,7 @@ aws-lc-rs = { version = "1.19.0", default-features = false, features = [
   "aws-lc-sys",
 ] }
 blocking = "1.7.0"
-rustls = { version = "0.23.46", default-features = false, features = [
+rustls = { version = "0.23.48", default-features = false, features = [
   "std",
   "aws_lc_rs",
 ] }
