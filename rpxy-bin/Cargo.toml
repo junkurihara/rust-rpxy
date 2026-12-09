@@ -54,8 +54,8 @@ rpxy-trusted-proxies = { path = "../rpxy-trusted-proxies/" }
 
 
 anyhow = { version = "1.0.105" }
-ahash = { version = "0.8.15", features = ["serde"] }
-serde = { version = "1.0.229", default-features = false, features = [
+ahash = { version = "0.8.16", features = ["serde"] }
+serde = { version = "1.0.230", default-features = false, features = [
   "derive",
   "std",
 ] }

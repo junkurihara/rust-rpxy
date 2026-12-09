@@ -46,7 +46,7 @@ post-quantum = [
 
 [dependencies]
 rand = "0.10.4"
-ahash = "0.8.15"
+ahash = "0.8.16"
 bytes = "1.12.2"
 itoa = "1.0.19"
 derive_builder = "0.20.2"
@@ -70,7 +70,7 @@ thiserror = "2.0.21"
 # http for both server and client
 http = "1.6.0"
 http-body-util = "0.1.5"
-hyper = { version = "1.13.0", default-features = false }
+hyper = { version = "1.13.1", default-features = false }
 hyper-util = { version = "0.1.21", features = ["full"] }
 futures-util = { version = "0.3.34", default-features = false }
 futures-channel = { version = "0.3.34", default-features = false }
