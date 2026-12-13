@@ -54,12 +54,12 @@ rpxy-trusted-proxies = { path = "../rpxy-trusted-proxies/" }
 
 
 anyhow = { version = "1.0.105" }
-ahash = { version = "0.8.16", features = ["serde"] }
+ahash = { version = "0.8.17", features = ["serde"] }
 serde = { version = "1.0.230", default-features = false, features = [
   "derive",
   "std",
 ] }
-tokio = { version = "1.54.1", default-features = false, features = [
+tokio = { version = "1.54.2", default-features = false, features = [
   "net",
   "rt-multi-thread",
   "time",

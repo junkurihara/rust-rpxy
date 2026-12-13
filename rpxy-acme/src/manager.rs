@@ -149,7 +149,9 @@ impl AcmeManager {
     let verifier = rustls_platform_verifier::Verifier::new(crypto_provider.clone())
       .map_err(|e| RpxyAcmeError::TlsClientConfig(format!("Failed to create certificate verifier: {}", e)))?;
 
-    let client_config = rustls::ClientConfig::builder()
+    let client_config = rustls::ClientConfig::builder_with_provider(crypto_provider.clone())
+      .with_safe_default_protocol_versions()
+      .map_err(|e| RpxyAcmeError::TlsClientConfig(format!("Failed to set protocol versions: {}", e)))?
       .dangerous() // Safe: using platform certificate verifier
       .with_custom_certificate_verifier(Arc::new(verifier))
       .with_no_client_auth();

@@ -45,13 +45,13 @@ post-quantum = [
 ]
 
 [dependencies]
-rand = "0.10.4"
-ahash = "0.8.16"
+rand = "0.10.5"
+ahash = "0.8.17"
 bytes = "1.12.2"
 itoa = "1.0.19"
 derive_builder = "0.20.2"
 futures = { version = "0.3.34", features = ["alloc", "async-await"] }
-tokio = { version = "1.54.1", default-features = false, features = [
+tokio = { version = "1.54.2", default-features = false, features = [
   "net",
   "rt-multi-thread",
   "time",
@@ -71,7 +71,7 @@ thiserror = "2.0.21"
 http = "1.6.0"
 http-body-util = "0.1.5"
 hyper = { version = "1.13.1", default-features = false }
-hyper-util = { version = "0.1.21", features = ["full"] }
+hyper-util = { version = "0.1.22", features = ["full"] }
 futures-util = { version = "0.3.34", default-features = false }
 futures-channel = { version = "0.3.34", default-features = false }
 
@@ -90,7 +90,7 @@ hyper-rustls = { version = "0.27.10", default-features = false, features = [
 # tls and cert management for server
 rpxy-certs = { path = "../rpxy-certs/", default-features = false }
 hot_reload = "0.3.6"
-rustls = { version = "0.23.48", default-features = false }
+rustls = { version = "0.23.49", default-features = false }
 tokio-rustls = { version = "0.26.6", features = ["early-data"] }
 
 # acme
@@ -101,19 +101,19 @@ tracing = { version = "0.1.44" }
 
 # http/3
 quinn = { version = "0.11.12", optional = true }
-h3 = { version = "0.0.8", features = ["tracing"], optional = true }
-h3-quinn = { version = "0.0.10", optional = true }
-s2n-quic = { version = "1.92.0", path = "../submodules/s2n-quic/quic/s2n-quic/", default-features = false, features = [
+h3 = { version = "0.0.9", features = ["tracing"], optional = true }
+h3-quinn = { version = "0.0.12", optional = true }
+s2n-quic = { version = "1.93.0", path = "../submodules/s2n-quic/quic/s2n-quic/", default-features = false, features = [
   "provider-tls-rustls",
 ], optional = true }
-s2n-quic-core = { version = "0.92.0", path = "../submodules/s2n-quic/quic/s2n-quic-core", default-features = false, optional = true }
-s2n-quic-rustls = { version = "0.92.0", path = "../submodules/s2n-quic/quic/s2n-quic-rustls", optional = true }
+s2n-quic-core = { version = "0.93.0", path = "../submodules/s2n-quic/quic/s2n-quic-core", default-features = false, optional = true }
+s2n-quic-rustls = { version = "0.93.0", path = "../submodules/s2n-quic/quic/s2n-quic-rustls", optional = true }
 s2n-quic-h3 = { path = "../submodules/s2n-quic/quic/s2n-quic-h3/", features = [
   "tracing",
 ], optional = true }
 ##########
 # for UDP socket with SO_REUSEADDR and set_only_v6 for socket binding
-socket2 = { version = "0.6.5", features = ["all"] }
+socket2 = { version = "0.6.7", features = ["all"] }
 
 # cache
 http-cache-semantics = { path = "../submodules/rusty-http-cache-semantics", default-features = false, optional = true }
@@ -125,7 +125,7 @@ ppp = { version = "2.3.0", optional = true }
 ipnet = { version = "2.12.3" }
 
 # cookie handling for sticky cookie
-chrono = { version = "0.4.45", default-features = false, features = [
+chrono = { version = "0.4.46", default-features = false, features = [
   "unstable-locales",
   "alloc",
   "clock",
