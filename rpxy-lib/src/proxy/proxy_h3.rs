@@ -17,6 +17,10 @@ use std::{
   },
 };
 
+// Select the h3 crate matching the active QUIC backend. For s2n-quic, use the h3 re-exported by
+// `s2n-quic-h3`, whose version may differ from rpxy-lib's own `h3` dependency used for quinn.
+// `error.rs` mirrors this selection for the `From` conversions into `RpxyError`: keep the cfg
+// conditions of both in sync, or `?` on h3 errors fails to compile (E0277).
 #[cfg(feature = "http3-quinn")]
 use h3::{error::Code, quic::BidiStream, quic::Connection as ConnectionQuic, quic::OpenStreams, server::RequestStream};
 #[cfg(all(feature = "http3-s2n", not(feature = "http3-quinn")))]

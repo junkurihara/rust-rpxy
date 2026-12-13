@@ -20,7 +20,8 @@ http3-s2n = [
   "s2n-quic-rustls",
   "s2n-quic-h3",
   "rpxy-certs/http3",
-  "h3",
+  # No direct `h3` here: the s2n path uses the h3 re-exported by s2n-quic-h3, whose version may
+  # differ from ours (see proxy_h3.rs / error.rs).
 ]
 health-check = []
 proxy-protocol = ["dep:ppp"]

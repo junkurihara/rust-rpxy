@@ -989,20 +989,6 @@ dependencies = [
 
 [[package]]
 name = "h3"
-version = "0.0.8"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "10872b55cfb02a821b69dc7cf8dc6a71d6af25eb9a79662bec4a9d016056b3be"
-dependencies = [
- "bytes",
- "fastrand",
- "futures-util",
- "http",
- "pin-project-lite",
- "tokio",
-]
-
-[[package]]
-name = "h3"
 version = "0.0.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1f4e2c6a913fc1792a3f22d0e4b6f48378956aec17a6dc5a59b52c2e7138944e"
@@ -1024,7 +1010,7 @@ checksum = "41dac2c8d40fbb0c18ba9b0293aad69b61d0de96fbdd0b6b286bd83d9392d0cf"
 dependencies = [
  "bytes",
  "futures-util",
- "h3 0.0.9",
+ "h3",
  "quinn",
  "tokio-util",
 ]
@@ -2264,7 +2250,7 @@ dependencies = [
  "futures",
  "futures-channel",
  "futures-util",
- "h3 0.0.9",
+ "h3",
  "h3-quinn",
  "hot_reload",
  "http",
@@ -2544,7 +2530,7 @@ version = "0.1.0"
 dependencies = [
  "bytes",
  "futures",
- "h3 0.0.8",
+ "h3",
  "s2n-quic",
  "tracing",
 ]
