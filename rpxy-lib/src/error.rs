@@ -1,5 +1,12 @@
 use thiserror::Error;
 
+// Resolve `h3` to the same crate the HTTP/3 path uses (mirrors the imports in `proxy/proxy_h3.rs`).
+// For s2n-quic, the h3 errors come from the h3 version that `s2n-quic-h3` depends on, which can
+// differ from rpxy-lib's own `h3` dependency used for quinn. Using its re-export keeps the `From`
+// conversions below in sync with it.
+#[cfg(all(feature = "http3-s2n", not(feature = "http3-quinn")))]
+use s2n_quic_h3::h3;
+
 pub type RpxyResult<T> = std::result::Result<T, RpxyError>;
 
 /// Describes things that can go wrong in the Rpxy
