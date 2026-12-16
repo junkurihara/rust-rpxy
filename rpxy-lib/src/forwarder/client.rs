@@ -204,19 +204,30 @@ where
   /// Build forwarder
   pub async fn try_new(_globals: &Arc<Globals>) -> RpxyResult<Self> {
     // build hyper client with rustls and webpki, only https is allowed
+    // Use the process-level CryptoProvider installed at startup (aws-lc-rs, with the post-quantum
+    // preference when enabled), which the deprecated provider-less builders also used.
+    let provider = rustls::crypto::CryptoProvider::get_default().ok_or(RpxyError::NoDefaultCryptoProvider)?;
+
     #[cfg(feature = "webpki-roots")]
-    let builder = hyper_rustls::HttpsConnectorBuilder::new().with_webpki_roots();
-    #[cfg(feature = "webpki-roots")]
-    let builder_h2 = hyper_rustls::HttpsConnectorBuilder::new().with_webpki_roots();
+    let new_builder = || {
+      hyper_rustls::HttpsConnectorBuilder::new()
+        .with_provider_and_webpki_roots(provider.clone())
+        .map_err(|e| RpxyError::FailedToBuildForwarder(format!("WebPKI roots setup failed: {e}")))
+    };
     #[cfg(feature = "webpki-roots")]
     info!("Rustls backend: Mozilla WebPKI root certs used for backend connections");
 
     #[cfg(not(feature = "webpki-roots"))]
-    let builder = hyper_rustls::HttpsConnectorBuilder::new().with_platform_verifier();
-    #[cfg(not(feature = "webpki-roots"))]
-    let builder_h2 = hyper_rustls::HttpsConnectorBuilder::new().with_platform_verifier();
+    let new_builder = || {
+      hyper_rustls::HttpsConnectorBuilder::new()
+        .with_provider_and_platform_verifier(provider.clone())
+        .map_err(|e| RpxyError::FailedToBuildForwarder(format!("Platform verifier setup failed: {e}")))
+    };
     #[cfg(not(feature = "webpki-roots"))]
     info!("Rustls backend: Platform verifier used for backend connections");
+
+    let builder = new_builder()?;
+    let builder_h2 = new_builder()?;
 
     let mut http = HttpConnector::new();
     http.enforce_http(false);

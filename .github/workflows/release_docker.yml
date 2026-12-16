@@ -99,26 +99,26 @@ jobs:
       CACHE_SCOPE: rpxy-${{ matrix.target }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
 
       - name: Docker meta
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.GHCR }}/${{ env.GHCR_IMAGE_NAME }}
 
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - name: Set up Docker Buildx
         id: buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Restore BuildKit cache mounts
         id: buildkit-cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/buildkit-cache/${{ matrix.target }}
           key: ${{ runner.os }}-buildkit-cache-${{ matrix.target }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'docker/Dockerfile', 'docker/Dockerfile-slim') }}
@@ -126,7 +126,7 @@ jobs:
             ${{ runner.os }}-buildkit-cache-${{ matrix.target }}-
 
       - name: Inject BuildKit cache mounts
-        uses: reproducible-containers/buildkit-cache-dance@v3
+        uses: reproducible-containers/buildkit-cache-dance@5422eac04292c961a382e0f584ea0f03ad9da723 # v3.4.0
         with:
           builder: ${{ steps.buildx.outputs.name }}
           cache-dir: ${{ runner.temp }}/buildkit-cache/${{ matrix.target }}
@@ -141,13 +141,13 @@ jobs:
           skip-extraction: ${{ steps.buildkit-cache.outputs.cache-hit }}
 
       - name: Login to Docker Hub
-        uses: docker/login-action@v4.8.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Login to GitHub Container Registry
-        uses: docker/login-action@v4.8.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ${{ env.GHCR }}
           username: ${{ github.actor }}
@@ -155,7 +155,7 @@ jobs:
 
       # - name: Nightly build test on amd64 for pull requests
       #   if: ${{ github.event_name == 'pull_request' }}
-      #   uses: docker/build-push-action@v7
+      #   uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       #   with:
       #     context: .
       #     build-args: ${{ matrix.build-args }}
@@ -167,9 +167,9 @@ jobs:
       #     platforms: linux/amd64
       #     labels: ${{ steps.meta.outputs.labels }}
 
-      - name: Unstable build and push from develop branch
+      - name: Unstable build and push from feat/* branches
         if: ${{ startsWith(github.ref_name, 'feat/') && (github.event_name == 'push') }}
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           build-args: ${{ matrix.build-args }}
@@ -186,7 +186,7 @@ jobs:
 
       - name: Nightly build and push from develop branch
         if: ${{ (github.ref_name == 'develop') && (github.event_name == 'push') }}
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           build-args: ${{ matrix.build-args }}
@@ -203,7 +203,7 @@ jobs:
 
       - name: check pull_request title
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' && github.event.pull_request.merged == true }}
-        uses: kaisugi/action-regex-match@v1.0.2
+        uses: kaisugi/action-regex-match@d67cd689755dc47c5362609e0a6e2e1c93fa721b # v1.0.2
         id: regex-match
         with:
           text: ${{ github.event.pull_request.title }}
@@ -217,7 +217,7 @@ jobs:
 
       - name: Release build and push from main branch
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' && github.event.pull_request.merged == true && steps.regex-match.outputs.match != '' }}
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           build-args: ${{ matrix.build-args }}
@@ -245,7 +245,7 @@ jobs:
     needs: build_and_push
     steps:
       - name: check pull_request title
-        uses: kaisugi/action-regex-match@v1.0.2
+        uses: kaisugi/action-regex-match@d67cd689755dc47c5362609e0a6e2e1c93fa721b # v1.0.2
         id: regex-match
         with:
           text: ${{ github.event.pull_request.title }}
@@ -258,7 +258,7 @@ jobs:
           exit 1
 
       - name: Repository dispatch for release
-        uses: peter-evans/repository-dispatch@v4
+        uses: peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697 # v4.0.1
         with:
           event-type: release-event
           client-payload: '{"ref": "${{ github.ref }}", "sha": "${{ github.sha }}", "pull_request": { "title": "${{ steps.regex-match.outputs.match }}", "body": ${{ toJson(github.event.pull_request.body) }}, "number": "${{ github.event.pull_request.number }}", "head": "${{ github.event.pull_request.head.ref }}", "base": "${{ github.event.pull_request.base.ref}}"}}'

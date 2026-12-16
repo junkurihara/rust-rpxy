@@ -4,9 +4,9 @@ use aes_gcm::{
   aead::{Aead, Generate, KeyInit, Nonce, Payload},
 };
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
-use chrono::Utc;
 use secrecy::{ExposeSecret, ExposeSecretMut, SecretBox};
 use std::sync::Arc;
+use time::OffsetDateTime;
 
 pub(crate) const VERSION_V1: u8 = 0x01;
 const NONCE_LEN: usize = 12;
@@ -124,7 +124,7 @@ pub(crate) fn seal_server_id(cipher: &Aes256Gcm, aad: &[u8], server_id: &str, ex
 }
 
 pub(crate) fn open_server_id(cipher: &Aes256Gcm, aad: &[u8], blob_b64: &str) -> Option<String> {
-  open_server_id_at(cipher, aad, blob_b64, Utc::now().timestamp())
+  open_server_id_at(cipher, aad, blob_b64, OffsetDateTime::now_utc().unix_timestamp())
 }
 
 fn open_server_id_at(cipher: &Aes256Gcm, aad: &[u8], blob_b64: &str, now_unix: i64) -> Option<String> {

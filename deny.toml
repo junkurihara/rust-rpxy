@@ -1,0 +1,29 @@
+# cargo-deny configuration, used by .github/workflows/supply-chain.yml.
+# Only the advisories, bans and sources checks are run; licenses are not checked.
+# The graph covers every workspace member with all features enabled, and the
+# dependencies of the forked crates under submodules/ that the members use.
+#
+# When an advisory fails the check, update the dependency. Add an `ignore` entry
+# with a `reason` only when it cannot be updated yet and does not affect this project.
+
+[graph]
+all-features = true
+
+[advisories]
+# Vulnerability advisories always fail; unmaintained and unsound ones fail for direct
+# dependencies of the workspace crates (the default scope). An ignore entry that no
+# longer matches also fails, so an exception is removed together with the change
+# that ends it.
+unused-ignored-advisory = "deny"
+
+[bans]
+# Reject `*` version requirements. Path dependencies of the unpublished crates (the
+# workspace members and the forked submodule crates marked `publish = false`) are allowed.
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+# Only crates.io is allowed. Forks are vendored as submodules and used as path
+# dependencies, so no Git source is expected in Cargo.lock.
+unknown-registry = "deny"
+unknown-git = "deny"
