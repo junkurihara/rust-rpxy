@@ -17,7 +17,7 @@ http3 = []
 
 [dependencies]
 ahash = { version = "0.8.17" }
-tracing = { version = "0.1.44" }
+tracing = { version = "0.1.45" }
 derive_builder = { version = "0.20.2" }
 thiserror = { version = "2.0.21" }
 hot_reload = { version = "0.3.6" }
@@ -38,6 +38,6 @@ tokio = { version = "1.54.2", default-features = false, features = [
   "macros",
 ] }
 tempfile = "3.27"
-tracing-subscriber = { version = "0.3.23", default-features = false, features = [
+tracing-subscriber = { version = "0.3.24", default-features = false, features = [
   "fmt",
 ] }

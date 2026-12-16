@@ -80,8 +80,8 @@ hot_reload = { version = "0.3.6", features = ["file-reloader"] }
 serde_ignored = { version = "0.1.14" }
 
 # logging
-tracing = { version = "0.1.44" }
-tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+tracing = { version = "0.1.45" }
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 
 ################################
 # cert management

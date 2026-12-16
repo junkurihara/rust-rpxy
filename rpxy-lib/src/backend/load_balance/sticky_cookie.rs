@@ -1,8 +1,21 @@
 use super::{LoadBalanceError, LoadBalanceResult, sticky_cookie_seal::build_sticky_cookie_aad};
 use crate::error::{RpxyError, RpxyResult};
-use chrono::{TimeZone, Utc};
 use derive_builder::Builder;
 use std::{borrow::Cow, sync::Arc};
+use time::{OffsetDateTime, format_description::StaticFormatDescription, macros::format_description};
+
+/// Format of the `expires` attribute, e.g. `Thu, 08-Jun-2023 10:46:13 GMT`.
+const EXPIRES_FORMAT: StaticFormatDescription =
+  format_description!("[weekday repr:short], [day]-[month repr:short]-[year] [hour]:[minute]:[second] GMT");
+
+/// Format a UNIX timestamp as the `expires` attribute value.
+/// Fails when the timestamp is outside the date range that `time` can represent.
+fn format_expires(expires_unix: i64) -> LoadBalanceResult<String> {
+  OffsetDateTime::from_unix_timestamp(expires_unix)
+    .ok()
+    .and_then(|expires| expires.format(EXPIRES_FORMAT).ok())
+    .ok_or(LoadBalanceError::FailedToConversionStickyCookie)
+}
 
 #[derive(Debug, Clone, Builder)]
 /// Cookie value only, used for COOKIE in req
@@ -73,7 +86,7 @@ impl<'a> StickyCookieInfoBuilder {
     self
   }
   pub fn expires(&mut self, duration_secs: i64) -> &mut Self {
-    let current = Utc::now().timestamp();
+    let current = OffsetDateTime::now_utc().unix_timestamp();
     self.expires = Some(current + duration_secs);
     self
   }
@@ -116,7 +129,7 @@ impl StickyCookie {
   /// This method keeps the LB-owned metadata while allowing the wire value to be
   /// an opaque AEAD blob.
   pub fn to_set_cookie_value_with_value(&self, secure: bool, cookie_value: &str) -> LoadBalanceResult<String> {
-    self.to_set_cookie_value_with_value_at(secure, cookie_value, Utc::now().timestamp())
+    self.to_set_cookie_value_with_value_at(secure, cookie_value, OffsetDateTime::now_utc().unix_timestamp())
   }
 
   /// Test-only serializer that keeps `Max-Age` deterministic against a fixed "now".
@@ -129,10 +142,7 @@ impl StickyCookie {
     let Some(info) = self.info.as_ref() else {
       return Err(LoadBalanceError::NoStickyCookieNoMetaInfo);
     };
-    let chrono::LocalResult::Single(expires_timestamp) = Utc.timestamp_opt(info.expires, 0) else {
-      return Err(LoadBalanceError::FailedToConversionStickyCookie);
-    };
-    let exp_str = expires_timestamp.format("%a, %d-%b-%Y %T GMT").to_string();
+    let exp_str = format_expires(info.expires)?;
     let max_age = info.expires - now_ts;
 
     let mut s = format!(
@@ -232,11 +242,7 @@ mod tests {
     // deterministic and independent of how many seconds have elapsed during the test.
     let actual_expires = cookie.info.as_ref().unwrap().expires;
     let now_ts = actual_expires - 100; // duration_secs at build time was 100
-    let expires_date_string = Utc
-      .timestamp_opt(actual_expires, 0)
-      .unwrap()
-      .format("%a, %d-%b-%Y %T GMT")
-      .to_string();
+    let expires_date_string = format_expires(actual_expires).unwrap();
 
     let secure_string = cookie.to_set_cookie_value_at(true, now_ts).unwrap();
     assert_eq!(
@@ -300,6 +306,17 @@ mod tests {
         STICKY_COOKIE_NAME, max_age
       )
     );
+  }
+
+  /// Pins the `expires` format (zero-padded fields, English names) and the out-of-range error.
+  #[test]
+  fn format_expires_works() {
+    assert_eq!(format_expires(0).unwrap(), "Thu, 01-Jan-1970 00:00:00 GMT");
+    assert_eq!(format_expires(1686221173).unwrap(), "Thu, 08-Jun-2023 10:46:13 GMT");
+    assert!(matches!(
+      format_expires(i64::MAX),
+      Err(LoadBalanceError::FailedToConversionStickyCookie)
+    ));
   }
 
   #[test]

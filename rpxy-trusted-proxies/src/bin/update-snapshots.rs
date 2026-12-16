@@ -1,5 +1,4 @@
 use anyhow::{Context, Result, anyhow, bail};
-use chrono::Utc;
 use ipnet::IpNet;
 use reqwest::blocking::Client;
 use rpxy_trusted_proxies::{BuiltinTrustedProxyAlias, builtin_aliases};
@@ -10,6 +9,7 @@ use std::{
   path::PathBuf,
   time::Duration,
 };
+use time::{OffsetDateTime, macros::format_description};
 
 #[derive(Clone, Debug)]
 struct Args {
@@ -40,7 +40,9 @@ fn main() -> Result<()> {
     .build()
     .context("failed to build HTTP client for snapshot updater")?;
 
-  let current_date = Utc::now().format("%Y-%m-%d").to_string();
+  let current_date = OffsetDateTime::now_utc()
+    .format(format_description!("[year]-[month]-[day]"))
+    .context("failed to format the current date")?;
   let mut snapshots = BTreeMap::new();
   let mut statuses = Vec::new();
 
