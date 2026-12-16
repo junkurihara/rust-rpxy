@@ -9,10 +9,12 @@ permissions:
   contents: read
 
 # Supersede in-progress runs of the same ref, except on develop and main where every
-# pushed commit keeps its own result.
+# pushed commit keeps its own result. A group admits only one pending run, and a newly
+# queued run replaces it even without cancel-in-progress, so develop and main get a
+# unique group per run instead of a shared one.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main') && github.run_id || github.ref }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
