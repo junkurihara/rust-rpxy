@@ -169,7 +169,17 @@ mod tests {
   #[tokio::test]
   async fn test_try_new() {
     let acme_dir_url = "https://acme.example.com/directory";
-    let acme_registry_dir = "/tmp/acme";
+    // `try_new` lowercases the registry path, so the directory name must be all lowercase: a
+    // random tempfile suffix (mixed case) would make `try_new` use a different directory on a
+    // case-sensitive filesystem. The PID keeps concurrent test processes apart, and `TempDir`
+    // removes the directory when dropped.
+    let prefix = format!("rpxy-acme-test-{}", std::process::id());
+    let registry = tempfile::Builder::new()
+      .prefix(&prefix)
+      .rand_bytes(0)
+      .tempdir_in("/tmp")
+      .expect("tempdir");
+    let acme_registry_dir = registry.path().to_str().expect("utf-8 path");
     let contacts = vec!["test@example.com".to_string()];
     let handle = Handle::current();
     let acme_contexts: AcmeManager = AcmeManager::try_new(

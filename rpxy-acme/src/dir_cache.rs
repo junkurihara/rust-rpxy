@@ -8,6 +8,7 @@ use rustls_acme::{AccountCache, CertCache};
 use std::{
   io::{ErrorKind, Write},
   path::{Path, PathBuf},
+  sync::atomic::{AtomicU64, Ordering},
 };
 
 /// Mode applied to newly-created cache directories on Unix. Directories that
@@ -21,6 +22,12 @@ const DIR_MODE: u32 = 0o700;
 /// when `O_CREAT` actually allocates a new inode.
 #[cfg(unix)]
 const FILE_MODE: u32 = 0o600;
+
+/// Process-wide sequence number for write-permission probe file names. Together
+/// with the PID it keeps every probe name unique within this process, even when
+/// the clock does not advance between concurrent probes (macOS `SystemTime` has
+/// 1 us resolution).
+static PROBE_SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// Create `dir` (and intermediate components) if missing. On Unix, newly
 /// created components get mode `DIR_MODE`; existing components are untouched.
@@ -41,6 +48,22 @@ fn create_dir_secure(dir: &Path) -> std::io::Result<()> {
 fn write_file_secure(path: &Path, contents: &[u8]) -> std::io::Result<()> {
   let mut opts = std::fs::OpenOptions::new();
   opts.write(true).create(true).truncate(true);
+  #[cfg(unix)]
+  {
+    use std::os::unix::fs::OpenOptionsExt;
+    opts.mode(FILE_MODE);
+  }
+  let mut f = opts.open(path)?;
+  f.write_all(contents)?;
+  Ok(())
+}
+
+/// Create a new file at `path` with mode `FILE_MODE` on Unix and write `contents`
+/// to it. Unlike `write_file_secure`, an existing file is never opened: the call
+/// fails with `AlreadyExists` instead (`O_EXCL`).
+fn create_new_file_secure(path: &Path, contents: &[u8]) -> std::io::Result<()> {
+  let mut opts = std::fs::OpenOptions::new();
+  opts.write(true).create_new(true);
   #[cfg(unix)]
   {
     use std::os::unix::fs::OpenOptionsExt;
@@ -130,21 +153,26 @@ impl DirCache {
   }
 
   /// Verify that a directory is writable by creating it and writing a test file.
-  /// Uses unique filename (PID + timestamp) to avoid race conditions when multiple
-  /// instances start simultaneously.
+  /// The test file name combines the PID, a process-wide sequence number and a
+  /// timestamp: concurrent probes within this process (e.g. several domains
+  /// sharing the account directory) never share a name, and the PID and timestamp
+  /// separate instances starting simultaneously. The file is created exclusively,
+  /// so a probe never truncates or removes a file it did not create; a name clash
+  /// fails with `AlreadyExists` instead.
   async fn verify_dir_writable(dir: &Path) -> Result<(), std::io::Error> {
     let dir = dir.to_owned();
     unblock(move || {
       create_dir_secure(&dir)?;
       let test_file = dir.join(format!(
-        ".write_test_{}_{}",
+        ".write_test_{}_{}_{}",
         std::process::id(),
+        PROBE_SEQ.fetch_add(1, Ordering::Relaxed),
         std::time::SystemTime::now()
           .duration_since(std::time::UNIX_EPOCH)
           .map(|d| d.as_nanos())
           .unwrap_or(0)
       ));
-      write_file_secure(&test_file, b"test")?;
+      create_new_file_secure(&test_file, b"test")?;
       std::fs::remove_file(&test_file)?;
       Ok(())
     })
@@ -261,5 +289,42 @@ mod tests {
       "cert dir created by verify should be 0700, got {:o}",
       dir_mode
     );
+  }
+
+  #[test]
+  fn create_new_file_secure_creates_0600_and_refuses_existing_file() {
+    let tmp = tempdir().expect("tempdir");
+    let target = tmp.path().join("probe");
+
+    create_new_file_secure(&target, b"first").expect("create new");
+    let file_mode = mode_of(&target);
+    assert_eq!(file_mode, 0o600, "new file should be 0600, got {:o}", file_mode);
+
+    let err = create_new_file_secure(&target, b"second").expect_err("existing file must be refused");
+    assert_eq!(err.kind(), ErrorKind::AlreadyExists);
+    let body = std::fs::read(&target).expect("read");
+    assert_eq!(body, b"first", "existing file must be left untouched");
+  }
+
+  #[tokio::test]
+  async fn concurrent_verify_on_shared_account_dir_does_not_collide() {
+    // As in `AcmeManager::try_new` with several domains, every cache below shares one `accounts`
+    // dir and all of them probe it concurrently. Each probe must get its own file name, or one
+    // probe removes another's file and the second removal fails with NotFound.
+    const NUM_DOMAINS: usize = 64;
+    let tmp = tempdir().expect("tempdir");
+    let caches: Vec<_> = (0..NUM_DOMAINS)
+      .map(|i| DirCache::new(tmp.path(), &format!("d{i}.example.com")))
+      .collect();
+
+    futures_util::future::try_join_all(caches.iter().map(|cache| cache.verify_write_permissions()))
+      .await
+      .expect("concurrent verify");
+
+    let leftovers = std::fs::read_dir(tmp.path().join(ACME_ACCOUNT_SUBDIR))
+      .expect("read_dir")
+      .collect::<Result<Vec<_>, _>>()
+      .expect("dir entry");
+    assert!(leftovers.is_empty(), "probes must not leak: {leftovers:?}");
   }
 }
