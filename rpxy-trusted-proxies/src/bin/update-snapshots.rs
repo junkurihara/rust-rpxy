@@ -301,6 +301,10 @@ fn render_snapshots_module(snapshots: &BTreeMap<BuiltinTrustedProxyAlias, Snapsh
     output.push_str("];\n\n");
   }
 
+  // Blocks are separated by a blank line; end the file with a single newline so that it is rustfmt-clean.
+  output.truncate(output.trim_end().len());
+  output.push('\n');
+
   Ok(output)
 }
 

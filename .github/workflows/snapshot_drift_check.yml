@@ -17,7 +17,7 @@ jobs:
   drift-check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
 
@@ -31,7 +31,7 @@ jobs:
           rustc --version
 
       - name: Cache cargo
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -41,22 +41,28 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-snapshot-drift-
 
+      # Build outside continue-on-error, so that a build failure (e.g. an outdated
+      # Cargo.lock) fails the workflow instead of being reported as snapshot drift.
+      - name: Build snapshot updater
+        run: |
+          cargo build --locked -p rpxy-trusted-proxies --features update-snapshots --bin update-snapshots
+
       - name: Check snapshot drift
         id: check
         continue-on-error: true
         run: |
-          cargo run -p rpxy-trusted-proxies --features update-snapshots --bin update-snapshots -- --check --provider all
+          cargo run --locked -p rpxy-trusted-proxies --features update-snapshots --bin update-snapshots -- --check --provider all
 
       - name: Capture drift diff
         if: steps.check.outcome == 'failure'
         run: |
-          cargo run -p rpxy-trusted-proxies --features update-snapshots --bin update-snapshots -- --provider all
+          cargo run --locked -p rpxy-trusted-proxies --features update-snapshots --bin update-snapshots -- --provider all
           git diff -- rpxy-trusted-proxies/src/snapshots.rs > /tmp/snapshot-drift.diff
           git checkout -- rpxy-trusted-proxies/src/snapshots.rs
 
       - name: Open or update tracking issue
         if: steps.check.outcome == 'failure'
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const fs = require('fs');

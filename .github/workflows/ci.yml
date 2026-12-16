@@ -3,22 +3,31 @@ name: Unit Test
 on:
   push:
   pull_request:
-    types: [synchronize, opened]
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
+
+# Supersede in-progress runs of the same ref, except on develop and main where every
+# pushed commit keeps its own result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' }}
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  test:
+  fmt:
+    name: Formatting
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v7
+      # Submodules are needed to resolve the workspace's path dependencies.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+
       # The runner image's preinstalled Rust can lag behind the latest stable,
       # while the workspace tracks it via `rust-version`.
       - name: Update Rust toolchain to latest stable
@@ -26,6 +35,53 @@ jobs:
           rustup update stable --no-self-update
           rustup default stable
           rustc --version
-      - name: Run unit tests
+
+      # No `--all`: it would also check local path dependencies, i.e. the forked submodules.
+      - name: Check formatting
+        run: cargo fmt -- --check
+
+  check:
+    name: Clippy and tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: default
+            feature_args: ""
+          - name: no-default-features
+            feature_args: --no-default-features
+          # Enables both QUIC backends, so the quinn paths win; the s2n-only paths are
+          # covered by the s2n sets below.
+          - name: all-features
+            feature_args: --all-features
+          # The sets below mirror the CARGO_FEATURES of the image variants in release_docker.yml.
+          - name: s2n
+            feature_args: --no-default-features --features=http3-s2n,cache,rustls-backend,acme,post-quantum
+          - name: webpki-roots
+            feature_args: --no-default-features --features=http3-quinn,cache,webpki-roots,acme,post-quantum
+          - name: s2n-webpki-roots
+            feature_args: --no-default-features --features=http3-s2n,cache,webpki-roots,acme,post-quantum
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      # The runner image's preinstalled Rust can lag behind the latest stable,
+      # while the workspace tracks it via `rust-version`.
+      - name: Update Rust toolchain to latest stable
         run: |
-          cargo test --verbose
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+
+      - name: Run Clippy
+        run: >-
+          cargo clippy --locked --workspace --all-targets
+          ${{ matrix.feature_args }} -- -D warnings
+
+      - name: Run tests
+        run: >-
+          cargo test --locked --workspace
+          ${{ matrix.feature_args }}
