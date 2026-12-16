@@ -29,13 +29,20 @@ impl HealthCheckHttpClient {
 
     #[cfg(feature = "rustls-backend")]
     let inner = {
+      use crate::error::RpxyError;
       let mut http = HttpConnector::new();
       http.enforce_http(false);
 
+      // Same process-level CryptoProvider as the Forwarder.
+      let provider = rustls::crypto::CryptoProvider::get_default().ok_or(RpxyError::NoDefaultCryptoProvider)?;
       #[cfg(feature = "webpki-roots")]
-      let builder = hyper_rustls::HttpsConnectorBuilder::new().with_webpki_roots();
+      let builder = hyper_rustls::HttpsConnectorBuilder::new()
+        .with_provider_and_webpki_roots(provider.clone())
+        .map_err(|e| RpxyError::FailedToBuildHealthCheckClient(format!("WebPKI roots setup failed: {e}")))?;
       #[cfg(not(feature = "webpki-roots"))]
-      let builder = hyper_rustls::HttpsConnectorBuilder::new().with_platform_verifier();
+      let builder = hyper_rustls::HttpsConnectorBuilder::new()
+        .with_provider_and_platform_verifier(provider.clone())
+        .map_err(|e| RpxyError::FailedToBuildHealthCheckClient(format!("Platform verifier setup failed: {e}")))?;
 
       let connector = builder.https_or_http().enable_all_versions().wrap_connector(http);
       Client::builder(executor)
