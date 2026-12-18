@@ -225,6 +225,9 @@ max_cache_total_size = "1g"          # optional. default is 1 GiB. ceiling on th
 dir_url = "https://localhost:14000/dir" # optional. default is "https://acme-v02.api.letsencrypt.org/directory"
 email = "test@example.com"
 registry_path = "./acme_registry"       # optional. default is "./acme_registry" relative to the current working directory
+# The CA defines profile names. Let's Encrypt offers classic, tlsserver, and shortlived.
+# Omit this setting to use the CA's default profile.
+# profile = "shortlived"
 
 # HAProxy PROXY Protocol v1/v2 inbound receive (requires `proxy-protocol` feature).
 # This is enabled when [experimental.tcp_recv_proxy_protocol] and its required field `trusted_proxies` are specified. Unless specified, this is disabled.

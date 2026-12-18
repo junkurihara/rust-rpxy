@@ -85,8 +85,11 @@ fn build_tls_for_app_acme(
     // Re-validate here too: this function is callable without central config validation.
     validate_server_name(server_name)?;
     let subdir = format!("{}/{}", acme_registry_path, server_name.to_ascii_lowercase());
-    let file_name =
-      rpxy_acme::DirCache::cached_cert_file_name(&[server_name.to_ascii_lowercase()], acme_dir_url.to_ascii_lowercase());
+    let file_name = rpxy_acme::DirCache::cached_cert_file_name_with_profile(
+      &[server_name.to_ascii_lowercase()],
+      acme_dir_url.to_ascii_lowercase(),
+      acme_option.as_ref().and_then(|option| option.profile.as_deref()),
+    );
     let cert_path = format!("{}/{}", subdir, file_name);
     tls.tls_cert_key_path = Some(cert_path.clone());
     tls.tls_cert_path = Some(cert_path);
@@ -205,6 +208,7 @@ pub async fn build_acme_manager(
   let acme_manager = AcmeManager::try_new(
     acme_option.dir_url.as_deref(),
     acme_option.registry_path.as_deref(),
+    acme_option.profile.as_deref(),
     &[acme_option.email],
     domains.as_slice(),
     runtime_handle,
@@ -218,6 +222,27 @@ pub async fn build_acme_manager(
 mod tests {
   use super::super::toml::{AcmeOption, TlsOption};
   use super::*;
+
+  #[test]
+  fn build_tls_for_app_acme_uses_configured_profile() {
+    let mut tls = TlsOption {
+      acme: Some(true),
+      ..Default::default()
+    };
+    let acme_option = Some(AcmeOption {
+      email: "test@example.com".to_string(),
+      profile: Some("shortlived".to_string()),
+      ..Default::default()
+    });
+    build_tls_for_app_acme(&mut tls, &acme_option, "Example.com", "registry", ACME_DIR_URL).unwrap();
+    let file_name = rpxy_acme::DirCache::cached_cert_file_name_with_profile(
+      &["example.com".to_string()],
+      ACME_DIR_URL,
+      Some("shortlived"),
+    );
+    assert_eq!(tls.tls_cert_path, Some(format!("registry/example.com/{file_name}")));
+    assert_eq!(tls.tls_cert_key_path, tls.tls_cert_path);
+  }
 
   #[test]
   fn build_tls_for_app_acme_rejects_traversal_server_name() {
