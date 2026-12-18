@@ -2,6 +2,10 @@
 
 ## 0.14.2 or 0.15.0 (Unreleased)
 
+### Feature
+
+- Set `experimental.acme.profile` to request a CA-defined certificate profile for all ACME-enabled domains. Certificates are cached separately by profile. Omitting the setting preserves the CA's default behavior and existing cache filenames.
+
 ## 0.14.1
 
 ### Bugfix
