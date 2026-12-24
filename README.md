@@ -459,6 +459,9 @@ For the ACME enabled domain, the following settings are referred to acquire a ce
 dir_url = "https://localhost:14000/dir" # optional. default is "https://acme-v02.api.letsencrypt.org/directory"
 email = "test@example.com"
 registry_path = "./acme_registry"       # optional. default is "./acme_registry" relative to the current working directory
+# The CA defines profile names. Let's Encrypt offers classic, tlsserver, and shortlived.
+# Omit this setting to use the CA's default profile.
+# profile = "shortlived"
 ```
 
 The above configuration is common to all ACME-enabled domains. Note that the HTTPS port must be open to the public to verify domain ownership.

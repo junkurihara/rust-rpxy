@@ -18,8 +18,8 @@ use url::Url;
 pub struct AcmeManager {
   /// ACME directory url
   acme_dir_url: Url,
-  // /// ACME registry directory
-  // acme_registry_dir: PathBuf,
+  /// CA-defined certificate profile for all domains
+  profile: Option<String>,
   /// ACME contacts
   contacts: Vec<String>,
   /// ACME directly cache information
@@ -34,6 +34,7 @@ impl AcmeManager {
   pub async fn try_new(
     acme_dir_url: Option<&str>,
     acme_registry_dir: Option<&str>,
+    profile: Option<&str>,
     contacts: &[String],
     domains: &[String],
     runtime_handle: Handle,
@@ -57,7 +58,7 @@ impl AcmeManager {
       .iter()
       .map(|domain| {
         let domain = domain.to_ascii_lowercase();
-        let dir_cache = DirCache::new(&acme_registry_dir, &domain);
+        let dir_cache = DirCache::new_with_profile(&acme_registry_dir, &domain, profile);
         (domain, dir_cache)
       })
       .collect::<HashMap<_, _>>();
@@ -79,7 +80,7 @@ impl AcmeManager {
 
     Ok(Self {
       acme_dir_url,
-      // acme_registry_dir,
+      profile: profile.map(str::to_owned),
       contacts,
       inner,
       runtime_handle,
@@ -100,11 +101,14 @@ impl AcmeManager {
       .clone()
       .into_iter()
       .map(|(domain, dir_cache)| {
-        let config = AcmeConfig::new([&domain])
+        let mut config = AcmeConfig::new([&domain])
           .contact(&self.contacts)
           .cache(dir_cache.to_owned())
           .directory(self.acme_dir_url.as_str())
           .client_tls_config(rustls_client_config.clone());
+        if let Some(profile) = self.profile.as_deref() {
+          config = config.profile(profile);
+        }
         let mut state = config.state();
         server_configs_for_challenge.insert(domain.to_ascii_lowercase(), state.challenge_rustls_config());
         self.runtime_handle.spawn({
@@ -185,6 +189,7 @@ mod tests {
     let acme_contexts: AcmeManager = AcmeManager::try_new(
       Some(acme_dir_url),
       Some(acme_registry_dir),
+      Some("shortlived"),
       &contacts,
       &["example.com".to_string(), "example.org".to_string()],
       handle,
@@ -194,10 +199,11 @@ mod tests {
     assert_eq!(acme_contexts.inner.len(), 2);
     assert_eq!(acme_contexts.contacts, vec!["mailto:test@example.com".to_string()]);
     assert_eq!(acme_contexts.acme_dir_url.as_str(), acme_dir_url);
-    // assert_eq!(acme_contexts.acme_registry_dir, PathBuf::from(acme_registry_dir));
+    assert_eq!(acme_contexts.profile.as_deref(), Some("shortlived"));
     assert_eq!(
       acme_contexts.inner["example.com"],
       DirCache {
+        profile: Some("shortlived".to_string()),
         account_dir: PathBuf::from(acme_registry_dir).join(ACME_ACCOUNT_SUBDIR),
         cert_dir: PathBuf::from(acme_registry_dir).join("example.com"),
       }
@@ -205,6 +211,7 @@ mod tests {
     assert_eq!(
       acme_contexts.inner["example.org"],
       DirCache {
+        profile: Some("shortlived".to_string()),
         account_dir: PathBuf::from(acme_registry_dir).join(ACME_ACCOUNT_SUBDIR),
         cert_dir: PathBuf::from(acme_registry_dir).join("example.org"),
       }
