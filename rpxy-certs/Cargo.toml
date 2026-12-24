@@ -19,7 +19,7 @@ http3 = []
 ahash = { version = "0.8.17" }
 tracing = { version = "0.1.45" }
 derive_builder = { version = "0.20.2" }
-thiserror = { version = "2.0.21" }
+thiserror = { version = "2.0.24" }
 hot_reload = { version = "0.3.6" }
 async-trait = { version = "0.1.92" }
 rustls = { version = "0.23.49", default-features = false, features = [
@@ -33,7 +33,7 @@ rustls-webpki = { version = "0.103.17", default-features = false, features = [
 x509-parser = { version = "0.18.1" }
 
 [dev-dependencies]
-tokio = { version = "1.54.2", default-features = false, features = [
+tokio = { version = "1.55.0", default-features = false, features = [
   "rt-multi-thread",
   "macros",
 ] }

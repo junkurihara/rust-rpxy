@@ -59,7 +59,7 @@ serde = { version = "1.0.230", default-features = false, features = [
   "derive",
   "std",
 ] }
-tokio = { version = "1.54.2", default-features = false, features = [
+tokio = { version = "1.55.0", default-features = false, features = [
   "net",
   "rt-multi-thread",
   "time",
