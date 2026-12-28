@@ -95,6 +95,6 @@ rpxy-acme = { path = "../rpxy-acme/", default-features = false, optional = true 
 dhat = { version = "0.3", optional = true }
 
 [target.'cfg(not(target_os = "illumos"))'.dependencies]
-mimalloc = { version = "0.1.52", default-features = false }
+mimalloc = { version = "3.7.3", default-features = false }
 
 [dev-dependencies]
