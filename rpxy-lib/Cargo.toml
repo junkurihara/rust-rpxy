@@ -52,7 +52,7 @@ bytes = "1.12.2"
 itoa = "1.0.19"
 derive_builder = "0.20.2"
 futures = { version = "0.3.34", features = ["alloc", "async-await"] }
-tokio = { version = "1.55.0", default-features = false, features = [
+tokio = { version = "1.55.1", default-features = false, features = [
   "net",
   "rt-multi-thread",
   "time",
@@ -62,17 +62,17 @@ tokio = { version = "1.55.0", default-features = false, features = [
 ] }
 tokio-util = { version = "0.7.20", default-features = false }
 pin-project-lite = "0.2.19"
-async-trait = "0.1.92"
+async-trait = "0.1.95"
 
 # Error handling
 anyhow = "1.0.105"
-thiserror = "2.0.24"
+thiserror = "2.0.27"
 
 # http for both server and client
 http = "1.6.0"
 http-body-util = "0.1.5"
 hyper = { version = "1.13.1", default-features = false }
-hyper-util = { version = "0.1.22", features = ["full"] }
+hyper-util = { version = "0.1.23", features = ["full"] }
 futures-util = { version = "0.3.34", default-features = false }
 futures-channel = { version = "0.3.34", default-features = false }
 
@@ -118,7 +118,7 @@ socket2 = { version = "0.6.7", features = ["all"] }
 
 # cache
 http-cache-semantics = { path = "../submodules/rusty-http-cache-semantics", default-features = false, optional = true }
-lru = { version = "0.19.2", optional = true }
+lru = { version = "0.19.3", optional = true }
 sha2 = { version = "0.11.3", default-features = false, optional = true }
 
 # proxy protocol / CIDR matching

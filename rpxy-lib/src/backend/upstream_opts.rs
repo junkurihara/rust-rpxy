@@ -1,4 +1,5 @@
 use crate::error::*;
+use std::str::FromStr;
 
 /// Options for request message to be sent to upstream.
 #[derive(Debug, Clone, Hash, Eq, PartialEq)]
@@ -17,9 +18,9 @@ pub enum UpstreamOption {
   ForwardedHeader,
   // TODO: Add more request-header override options as configuration needs grow.
 }
-impl TryFrom<&str> for UpstreamOption {
-  type Error = RpxyError;
-  fn try_from(val: &str) -> RpxyResult<Self> {
+impl FromStr for UpstreamOption {
+  type Err = RpxyError;
+  fn from_str(val: &str) -> RpxyResult<Self> {
     match val {
       "keep_original_host" => Ok(Self::KeepOriginalHost),
       "set_upstream_host" => Ok(Self::SetUpstreamHost),

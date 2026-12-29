@@ -255,7 +255,7 @@ impl UpstreamCandidatesBuilder {
   }
   /// Set the path in [[PathName]] that will be used to replace the "path" part of incoming url
   pub fn replace_path(&mut self, v: &Option<String>) -> &mut Self {
-    self.replace_path = Some(v.to_owned().as_ref().map_or_else(|| None, |v| Some(v.to_path_name())));
+    self.replace_path = Some(v.as_ref().map(|v| v.to_path_name()));
     self
   }
   /// Set the load balancing option. Fallible: building the sticky-cookie config validates its
@@ -315,7 +315,7 @@ impl UpstreamCandidatesBuilder {
     let opts = v.as_ref().map_or_else(Default::default, |opts| {
       opts
         .iter()
-        .filter_map(|str| UpstreamOption::try_from(str.as_str()).ok())
+        .filter_map(|str| str.parse::<UpstreamOption>().ok())
         .collect::<HashSet<UpstreamOption>>()
     });
     self.options = Some(opts);
