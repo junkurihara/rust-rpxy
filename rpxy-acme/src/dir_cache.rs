@@ -83,6 +83,7 @@ enum FileType {
 pub struct DirCache {
   pub(super) account_dir: PathBuf,
   pub(super) cert_dir: PathBuf,
+  pub(super) profile: Option<String>,
 }
 
 impl DirCache {
@@ -90,7 +91,15 @@ impl DirCache {
   where
     P: AsRef<Path>,
   {
+    Self::new_with_profile(dir, server_name, None)
+  }
+
+  pub fn new_with_profile<P>(dir: P, server_name: &str, profile: Option<&str>) -> Self
+  where
+    P: AsRef<Path>,
+  {
     Self {
+      profile: profile.map(str::to_owned),
       account_dir: dir.as_ref().join(ACME_ACCOUNT_SUBDIR),
       cert_dir: dir.as_ref().join(server_name),
     }
@@ -132,12 +141,21 @@ impl DirCache {
     format!("cached_account_{}", hash)
   }
   pub fn cached_cert_file_name(domains: &[String], directory_url: impl AsRef<str>) -> String {
+    Self::cached_cert_file_name_with_profile(domains, directory_url, None)
+  }
+
+  pub fn cached_cert_file_name_with_profile(domains: &[String], directory_url: impl AsRef<str>, profile: Option<&str>) -> String {
     let mut ctx = Context::new(&SHA256);
     for domain in domains {
       ctx.update(domain.as_ref());
       ctx.update(&[0])
     }
     ctx.update(directory_url.as_ref().as_bytes());
+    // Preserve existing cache keys when the CA chooses the profile.
+    if let Some(profile) = profile {
+      ctx.update(&[0]);
+      ctx.update(profile.as_bytes());
+    }
     let hash = BASE64_URL_SAFE_NO_PAD.encode(ctx.finish());
     format!("cached_cert_{}", hash)
   }
@@ -184,11 +202,11 @@ impl DirCache {
 impl CertCache for DirCache {
   type EC = std::io::Error;
   async fn load_cert(&self, domains: &[String], directory_url: &str) -> Result<Option<Vec<u8>>, Self::EC> {
-    let file_name = Self::cached_cert_file_name(domains, directory_url);
+    let file_name = Self::cached_cert_file_name_with_profile(domains, directory_url, self.profile.as_deref());
     self.read_if_exist(file_name, FileType::Cert).await
   }
   async fn store_cert(&self, domains: &[String], directory_url: &str, cert: &[u8]) -> Result<(), Self::EC> {
-    let file_name = Self::cached_cert_file_name(domains, directory_url);
+    let file_name = Self::cached_cert_file_name_with_profile(domains, directory_url, self.profile.as_deref());
     self.write(file_name, cert, FileType::Cert).await
   }
 }
@@ -212,6 +230,18 @@ mod tests {
   use super::*;
   use std::os::unix::fs::PermissionsExt;
   use tempfile::tempdir;
+
+  #[test]
+  fn certificate_cache_keys_preserve_default_and_distinguish_profiles() {
+    let domains = ["example.com".to_string()];
+    let url = "https://acme.example.com/directory";
+    let legacy = DirCache::cached_cert_file_name(&domains, url);
+    assert_eq!(legacy, "cached_cert_NzkTAcIxch-JIdbOWZDrs5EzEZoN6hAybSdhfl9tulE");
+    let filename = |profile| DirCache::cached_cert_file_name_with_profile(&domains, url, profile);
+    assert_eq!(filename(None), legacy);
+    assert_ne!(filename(Some("shortlived")), legacy);
+    assert_ne!(filename(Some("shortlived")), filename(Some("classic")));
+  }
 
   fn mode_of(path: &Path) -> u32 {
     std::fs::metadata(path).expect("metadata").permissions().mode() & 0o7777

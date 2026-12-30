@@ -297,6 +297,7 @@ pub struct AcmeOption {
   pub dir_url: Option<String>,
   pub email: String,
   pub registry_path: Option<String>,
+  pub profile: Option<String>,
 }
 
 #[cfg(feature = "proxy-protocol")]
@@ -964,6 +965,21 @@ pub(crate) fn validate_server_name(server_name: &str) -> Result<(), anyhow::Erro
 mod tests {
   use super::*;
   use std::sync::{Arc, Mutex};
+
+  #[cfg(feature = "acme")]
+  #[test]
+  fn deserialize_acme_profile() {
+    let config: ConfigToml = toml::from_str(
+      r#"
+[experimental.acme]
+email = "test@example.com"
+profile = "shortlived"
+"#,
+    )
+    .unwrap();
+    let acme = config.experimental.unwrap().acme.unwrap();
+    assert_eq!(acme.profile.as_deref(), Some("shortlived"));
+  }
 
   #[derive(Clone, Default)]
   struct TestWriter {
